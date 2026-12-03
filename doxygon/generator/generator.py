@@ -1168,26 +1168,23 @@ def _render_returns(
     *,
     source_filename: str | None = None,
 ) -> None:
-    """Render @return nodes without TAG/SENTENCE splitting.
-
-    @return is not a key-value command in the display sense.  Its argument is
-    the return-value text itself, so Japanese text such as ``戻り 値タグG``
-    must be preserved as written.
-    """
+    """Render @return nodes as description list entries, like @param."""
     if not nodes:
         return
 
     lines.append("\n戻り値::")
 
     for n, values in _group_values(nodes, parent_command="return"):
-        text = (n.argument or "").strip(" \t")
+        name, desc = _split_argument(n.argument or "")
         body = list(n.body or [])
 
         while body and not body[0].strip():
             body.pop(0)
 
-        if text:
-            lines.append(text)
+        if name:
+            if not desc and body and _is_promotable_one_liner(body[0]):
+                desc = body.pop(0).strip()
+            lines.append(f"[.maroon]##{name}##::: {desc or '{empty}'}")
         elif body and _is_promotable_one_liner(body[0]):
             lines.append(body.pop(0).strip())
         elif not any((line or "").strip() for line in body) and not values:
